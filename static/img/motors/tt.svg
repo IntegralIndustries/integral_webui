@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-label="TT モーター(ギヤドモーター)">
+  <rect width="240" height="120" fill="#f4f1e6"/>
+  <!-- 出力軸(両側に出る D 軸) -->
+  <rect x="104" y="6" width="10" height="108" rx="2" fill="#b9bcc2"/>
+  <rect x="104" y="6" width="10" height="20" rx="2" fill="#9ea2a9"/>
+  <!-- ギヤボックス(黄色の樹脂) -->
+  <rect x="58" y="30" width="102" height="60" rx="6" fill="#f2c230" stroke="#b58f12" stroke-width="2"/>
+  <circle cx="109" cy="60" r="16" fill="#e0ae1c" stroke="#b58f12" stroke-width="2"/>
+  <circle cx="109" cy="60" r="5" fill="#8a8f96"/>
+  <circle cx="76" cy="46" r="3" fill="#b58f12"/><circle cx="76" cy="74" r="3" fill="#b58f12"/>
+  <circle cx="142" cy="46" r="3" fill="#b58f12"/><circle cx="142" cy="74" r="3" fill="#b58f12"/>
+  <!-- モーター缶 -->
+  <rect x="160" y="38" width="62" height="44" rx="8" fill="#9aa0a8" stroke="#6c7178" stroke-width="2"/>
+  <rect x="160" y="38" width="62" height="12" rx="6" fill="#b4b9c0"/>
+  <rect x="218" y="52" width="10" height="16" rx="2" fill="#6c7178"/>
+  <!-- 端子 -->
+  <rect x="214" y="30" width="3" height="10" fill="#c77d2e"/><rect x="214" y="80" width="3" height="10" fill="#c77d2e"/>
+  <text x="120" y="112" font-size="9" text-anchor="middle" fill="#6a6a6a" font-family="sans-serif">イメージ図(実物の写真ではありません)</text>
+</svg>
