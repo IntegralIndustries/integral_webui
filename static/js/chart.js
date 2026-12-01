@@ -181,6 +181,10 @@ export class ChartBoard {
 
   push(row) {
     if (this.paused) return;
+    // 時刻が戻ったら(再接続・基準のリセット)、古い点を捨てる。描画は buf が時刻順であることを前提に
+    // 二分探索しているので、順序が崩れると線が重なって何本も映る。
+    const n = this.buf.length;
+    if (n && !(row.t >= this.buf[n - 1].t)) this.buf.length = 0;
     this.buf.push(row);
     if (this.buf.length > this.maxPoints + 2000) this.buf.splice(0, this.buf.length - this.maxPoints);
   }

@@ -24,6 +24,10 @@ test("HQDD1: UART の行", () => {
   assert.deepEqual(P.splitPrefix("Target: 3"), { id: null, text: "Target: 3" });
   const t = P.hqddDecodeLine("v=0.00 tgt=0.00 Iq=0.01 Id=0.00 Vq=0.09 sa=2.04 trq=0.0057 loopHz=2000");
   assert.equal(t.type, "telem"); near(t.sa, 2.04); near(t.trq, 0.0057); assert.equal(t.hz, 2000);
+  const t2 = P.hqddDecodeLine("v=0.00 tgt=0.00 Iq=0.01 Id=0.00 Vq=0.09 Vd=-0.12 sa=2.04 trq=0.0050 loopHz=2000");
+  near(t2.vd, -0.12); assert.equal(t.vd, 0, "Vd が無い古いファームは 0");
+  assert.deepEqual(P.hqddDecodeLine("GAIN SC 0.00000"), { type: "gain", name: "SC", value: 0 });
+  assert.deepEqual(P.hqddDecodeLine("PROFILE 5.40L"), { type: "log", text: "PROFILE 5.40L" });
   assert.deepEqual(P.hqddDecodeLine("GAIN VP 0.03000"), { type: "gain", name: "VP", value: 0.03 });
   assert.deepEqual(P.hqddDecodeLine("SAVE BUSY (回転中)"), { type: "saved", status: 2 });
   assert.deepEqual(P.hqddDecodeLine("RESET OK"), { type: "reset", status: 1 });

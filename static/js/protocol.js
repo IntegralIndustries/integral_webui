@@ -55,7 +55,7 @@ export function hqddDecodeLine(text) {
   if (g) return { type: "gain", name: g[1], value: +g[2] };
   const kv = Object.fromEntries([...text.matchAll(KV)].map((m) => [m[1], +m[2]]));
   if ("v" in kv && "Iq" in kv)
-    return { type: "telem", v: kv.v, tgt: kv.tgt ?? 0, iq: kv.Iq, id: kv.Id ?? 0, vq: kv.Vq ?? 0, sa: kv.sa ?? 0, trq: kv.trq ?? 0, hz: kv.loopHz ?? 0 };
+    return { type: "telem", v: kv.v, tgt: kv.tgt ?? 0, iq: kv.Iq, id: kv.Id ?? 0, vq: kv.Vq ?? 0, vd: kv.Vd ?? 0, sa: kv.sa ?? 0, trq: kv.trq ?? 0, hz: kv.loopHz ?? 0 };
   return { type: "log", text };
 }
 

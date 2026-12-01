@@ -9,7 +9,7 @@ const SERIES = {
   v: ["実速度", "rad/s", 0], tgt_v: ["目標(速度)", "rad/s", 1, 1],
   sa: ["実角度", "rad", 2], tgt_a: ["目標(位置)", "rad", 1, 1],
   iq: ["Iq", "A", 3], id: ["Id", "A", 4], tgt_i: ["目標(トルク→Iq換算)", "A", 1, 1],
-  vq: ["Vq", "V", 5], trq: ["トルク", "Nm", 6], tgt: ["目標(生値)", "", 7, 1],
+  vq: ["Vq", "V", 5], vd: ["Vd", "V", 2], trq: ["トルク", "Nm", 6], tgt: ["目標(生値)", "", 7, 1],
 };
 const FOLLOW = { 0: ["iq", "tgt_i"], 1: ["v", "tgt_v"], 2: ["sa", "tgt_a"], null: ["v", "tgt"] };
 const PRESETS = {
@@ -18,6 +18,7 @@ const PRESETS = {
   a: { label: "位置", keys: ["sa", "tgt_a"], title: "位置" },
   i: { label: "電流 Iq/Id", keys: ["iq", "id", "tgt_i"], title: "電流" },
   vt: { label: "Vq / トルク", keys: ["vq", "trq"], title: "Vq / トルク" },
+  vdq: { label: "Vq / Vd(電気角の遅れの確認)", keys: ["vq", "vd"], title: "Vq / Vd" },
 };
 const MODE_NAME = { 0: "トルク", 1: "速度", 2: "位置" };
 const UNITS = { 0: ["トルク指令", "出力換算電流 (A×減速比)"], 1: ["速度指令", "rad/s (出力軸)"], 2: ["位置指令", "rad (出力軸)"] };
@@ -34,8 +35,14 @@ const LIMITS = [
   { l: "速度上限", pre: "PVL", q: "VL", u: "rad/s", lo: 1, hi: 300, note: "モーター軸基準。出力軸では" },
   { l: "電圧上限", pre: "PUL", q: "UL", u: "V", lo: 0.5, hi: 17, note: "電流PIDの出力上限。電源電圧を超えない" },
   { l: "電源電圧", pre: "PSV", q: "SV", u: "V", lo: 5, hi: 17, note: "LiPoバッテリーに合わせる(測定回路が無いので手動)。2セル(2S)=8 / 3セル(3S)=12" },
-  { l: "減速比", pre: "PGR", q: "GR", lo: 0.1, hi: 1000, note: "表示・指令の換算のみ。変更後は位置の意味が変わる" },
+  { l: "減速比", pre: "PGR", q: "GR", lo: 0.1, hi: 1000, note: "表示・指令の換算のみ(ゲインは変わらない)。ゲインごと切り替えるには上の「減速比プリセット」。変更後は位置の意味が変わる" },
   { l: "整列電圧", pre: "PAV", q: "AV", u: "V", lo: 0.5, hi: 12, note: "起動時の電気角合わせ。次回起動から有効" },
+  { l: "位相進み", pre: "PPA", q: "PA", u: "µs", lo: 0, hi: 3000, note: "電気角の遅れ補正(約2000µs)。0にすると高速回転で制御が不安定になる" },
+  { l: "速度の測定周期", pre: "PVT", q: "VT", u: "ms", lo: 0.5, hi: 20, note: "小さいほど速度の遅れが減るが、ノイズが増える" },
+  { l: "過速度保護", pre: "POV", q: "OV", u: "rad/s", lo: 10, hi: 1000, note: "モーター軸基準。速度・位置モードで超えると電流0のトルクモードに落とす(トルクモードは対象外)" },
+  { l: "トルク制御方式", pre: "PTM", q: "TM", lo: 0, hi: 2, note: "0=自動(電流センス診断で選択) 1=電流FOC 2=推定電流(電流センス不使用)" },
+  { l: "積分の巻き込み防止", pre: "PAW", q: "AW", lo: 0, hi: 1, note: "1=有効 0=無効(従来の動き)。止められた状態の積分を溜めない" },
+  { l: "巻線抵抗", pre: "PRS", q: "RS", u: "Ω", lo: 0.5, hi: 30, note: "推定電流モードの電圧計算用(実測 約7.0)" },
 ];
 const toParam = (p) => ({ key: p.q, label: p.l, unit: p.u, lo: p.lo, hi: p.hi, note: p.note, ph: p.pre, set: (v) => p.pre + v, get: () => "?" + p.q });
 
@@ -68,7 +75,14 @@ const TEMPLATE = `
     <div class="row"><label>LiPo電源電圧</label>
       <button data-sv="8" title="LiPoバッテリー2セル直列: 公称7.4V、満充電8.4V">2セル(2S) 8V</button>
       <button data-sv="12" title="LiPoバッテリー3セル直列: 公称11.1V、満充電12.6V">3セル(3S) 12V</button></div>
+    <div class="row"><label>減速比プリセット</label>
+      <button data-gp="5.4" title="減速比5.4に切り替え。基板の電流センス診断で、従来版/推定電流用を自動で選ぶ(「フラッシュに保存」までは電源を切ると戻る)">5.4 (自動)</button>
+      <button data-gp="5.4L" title="減速比5.4の従来版(修正前のファームと同じ動き。電流センスが正常な基板の既定)">5.4 従来版</button>
+      <button data-gp="5.4E" title="減速比5.4の推定電流用(電流センスが断線した基板の既定)">5.4 推定電流用</button>
+      <button data-gp="29.16" title="減速比29.16に切り替え">29.16</button>
+      <span class="mute small">減速比とゲインをまとめて切り替え(停止中に)</span></div>
     <div class="warn" id="lnote"></div>
+    <div class="warn" id="snote"></div>
   </div>
   <div class="card">
     <h2>設定の保存・初期化 (PID・制限・減速比 すべて)</h2>
@@ -81,7 +95,7 @@ const TEMPLATE = `
     <h2>生コマンド / ログ</h2>
     <div class="row"><input type="text" id="raw" placeholder="例: MC1  MVP0.02  PIL1.5  ME1  (Enterで送信)"></div>
     <div id="logbox"></div>
-    <div class="row"><button id="cap" title="UART接続時のみ。1kHz×600点を基板が溜めて送る">高速キャプチャ(L)</button><button id="clog">ログ消去</button></div>
+    <div class="row"><button id="cap" title="UART接続時のみ。600点(約0.9秒)を基板が溜めて送る">高速キャプチャ(L)</button><button id="clog">ログ消去</button></div>
   </div>
 </aside>
 <section id="chartarea"></section>
@@ -108,7 +122,7 @@ export default {
     const charts = new ChartBoard($("chartarea"), {
       series: SERIES, presets: PRESETS, storage: "integral_hqdd1_charts",
       follow: () => FOLLOW[state.mode] || FOLLOW[null],
-      initial: [{ follow: true }], csvKeys: ["v", "tgt", "sa", "iq", "id", "vq", "trq"], csvName: "hqdd1",
+      initial: [{ follow: true }], csvKeys: ["v", "tgt", "sa", "iq", "id", "vq", "vd", "trq"], csvName: "hqdd1",
       note: "CANは周期20ms、UARTは200msで更新されます。",
     });
 
@@ -197,6 +211,7 @@ export default {
     const detector = uartAutoDetector({ tr, ctx, log, onDetected: () => { ctx.setStop(stopCmds(ctx.conn())); state.autoRead = true; } });
     async function onConnect() {
       state.buf0 = performance.now();
+      charts.clear();   // 時刻の基準を戻すので、古い点を残すと時刻の順序が崩れてグラフに線が重なる
       state.autoRead = true;
       const c = ctx.conn();
       $("stopall").classList.toggle("hide", c.mode !== "uart");
@@ -254,6 +269,10 @@ export default {
     const io = { send: (t) => cmd(t), log: (t, c) => log.add(t, c), dirty: () => setDirty(true) };
     const gains = new ParamEditor($("gains"), PID.map(toParam), io);
     const limits = new ParamEditor($("limits"), LIMITS.map(toParam), io);
+    root.querySelectorAll("[data-gp]").forEach((b) => (b.onclick = () => {
+      if (!confirm(`減速比 ${b.dataset.gp} 用のゲイン一式に切り替えます(PID・上限・位相進みなどが上書きされます)。\n停止中に実行してください。続けますか?`)) return;
+      cmd("R" + b.dataset.gp); setDirty(true); setTimeout(readAll, 200);
+    }));
     root.querySelectorAll("[data-sv]").forEach((b) => (b.onclick = () => { limits.inputs.SV.value = b.dataset.sv; cmd("PSV" + b.dataset.sv); setDirty(true); setTimeout(() => cmd("?SV"), 120); }));
     function hints() {
       const vl = limits.value("VL");
@@ -261,11 +280,13 @@ export default {
     }
     function gotGain(name, v) {
       if (name === "MC") { const c = Math.round(v); if (c !== state.mode) { setMode(c); if (c === 2) syncPos(); } return; }
+      if (name === "SC") { $("snote").textContent = Math.round(v) === 0 ? "⚠ 電流センスB相(SOB)が断線の疑い: 基板のDRV8311 4番ピン/R7を確認。推定電流モードで動作中です。" : ""; return; }
+      if (name === "TE") return;
       if (name === "GR") state.gear = v;
       gains.got(name, v) || limits.got(name, v);
       hints();
     }
-    function readAll() { ["?MC"].concat([...PID, ...LIMITS].map((p) => "?" + p.q)).forEach((c, i) => setTimeout(() => cmd(c), i * 60)); }
+    function readAll() { ["?MC", "?SC"].concat([...PID, ...LIMITS].map((p) => "?" + p.q)).forEach((c, i) => setTimeout(() => cmd(c), i * 60)); }
     $("gall").onclick = readAll;
     $("gfactory").onclick = () => {
       if (confirm("すべてのパラメータ(PIDゲイン・制限値・電源電圧・減速比)を出荷状態に戻し、保存済みの内容も消します。\n停止中に実行してください。続けますか?")) cmd("F");
@@ -296,12 +317,12 @@ export default {
       log.add(`キャプチャ受信 ${rows.length}点`);
       if (!rows.length) return;
       if (capChart) { capChart.box.remove(); charts.charts.splice(charts.charts.indexOf(capChart), 1); }
-      // 列: t[us], v, Iq, Vq, sa (v,saはモータ軸基準の生値)
-      const data = rows.map((r) => ({ t: r[0] / 1e6, v: r[1], iq: r[2], vq: r[3], sa: r[4] }));
-      capChart = charts.add({ keys: ["v", "iq", "vq"], title: "キャプチャ (1kHz, モータ軸の生値)", auto: true }, data);
+      // 列: t[us], v, Iq, Vq, sa, Id, Vd (v,saはモータ軸基準の生値。Id,Vdは新しいファームのみ)
+      const data = rows.map((r) => ({ t: r[0] / 1e6, v: r[1], iq: r[2], vq: r[3], sa: r[4], id: r[5] ?? null, vd: r[6] ?? null }));
+      capChart = charts.add({ keys: ["v", "iq", "vq"], title: "キャプチャ (約1.5ms間隔, モータ軸の生値)", auto: true }, data);
       capChart.refreshChips();
     }
-    $("cap").onclick = () => { cmd("L"); log.add("キャプチャ中(約0.6秒、その間テレメトリ停止)…"); };
+    $("cap").onclick = () => { cmd("L"); log.add("キャプチャ中(約0.9秒、その間テレメトリ停止)…"); };
 
     setMode(1);
     notes();
