@@ -48,16 +48,16 @@ const CH_PARAMS = [
 
 // ---- モータープリセット(ゲインと制限をまとめて切り替える) ----
 // 追加するときは、この表に 1 件足すだけ。値は実機で調整したものを入れる。
-// v: 適用するパラメータ(基板の名前)。img は static/img/motors/ に置く。
+// v: 適用するパラメータ(基板の名前)。
 const MOTORS = {
   tt: {
-    name: "TT モーター", img: "img/motors/tt.svg",
+    name: "TT モーター",
     desc: "おもちゃ用ギヤドモーター(約 1:48)。エンコーダ(AS5600)を出力軸に付けた構成。",
     basis: "2S(7.5V)で実測: デューティ 100% で 29.5 rad/s、約 20% 未満は静止摩擦で動かない。速度の階段応答(15 rad/s)は行き過ぎ 4%、定常誤差 0。",
     v: { VP: 4, VI: 40, VD: 0, VF: 0.01, AP: 8, VL: 25, DL: 100, GR: 1 },
   },
   n20: {
-    name: "N20 マイクロモーター(DC 3V・エンコーダなし)", img: "img/motors/n20.svg",
+    name: "N20 マイクロモーター(DC 3V・エンコーダなし)",
     desc: "N20 の小型ギヤドモーター(定格 3V)。エンコーダなしなので、デューティモードで使います。",
     basis: "定格 3V を超えないよう、デューティ上限 DL を「3V ÷ 今の電池電圧 × 100」%にします(例: 2S の 7.5V なら 40%)。電池を替えたら、もう一度適用してください。",
     vrated: 3, v: {},
@@ -84,7 +84,7 @@ const TEMPLATE = `
   <div class="card" id="motorcard">
     <h2>モーターのプリセット</h2>
     <div class="row"><select id="motorsel" class="grow"></select></div>
-    <div class="motor"><img id="motorimg" alt="" width="120"><div class="small" id="motorinfo"></div></div>
+    <div class="small" id="motorinfo" style="margin:8px 0"></div>
     <div class="row"><button class="pri" id="motorsel1">選択中の ch に適用</button><button id="motorall">全 ch に適用</button></div>
     <div class="small mute">速度 PID・位置 P・速度上限・デューティ上限・減速比(プリセットにある項目)を書き込みます(向きや使うエンコーダは変えません)。「フラッシュに保存」を押すまで、電源を切ると戻ります。減速比 GR が違う場合(エンコーダをモーター軸に付けたときなど)は、適用後に直してください。</div>
   </div>
@@ -353,7 +353,6 @@ export default {
     msel.innerHTML = Object.entries(MOTORS).map(([k, m]) => `<option value="${k}">${esc(m.name)}</option>`).join("");
     const showMotor = () => {
       const m = MOTORS[msel.value];
-      $("motorimg").src = m.img;
       $("motorinfo").innerHTML = `${esc(m.desc)}<br><span class="mute">${esc(m.basis)}</span><br>` +
         (Object.keys(m.v).length ? Object.entries(m.v).map(([k, v]) => `${k}=${v}`).join(" ") : `定格 ${m.vrated}V → DL を電池電圧から計算`);
     };

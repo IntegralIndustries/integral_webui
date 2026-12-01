@@ -150,4 +150,3 @@ pre.out{background:var(--bg);border:1px solid var(--line);border-radius:6px;padd
 .sec div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;text-align:center;font-size:12px}
 .sec b{display:block;font-size:15px}
 
-.motor{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.motor img{border-radius:8px;border:1px solid var(--line);background:#f4f1e6;flex:none}
